@@ -7,6 +7,7 @@ venv/
 env/
 backend/dist/
 backend/build/
+backend/target/
 dist/
 build/
 

@@ -1,0 +1,18 @@
+[package]
+name = "subnet-cli"
+version = "0.1.0"
+edition = "2021"
+description = "JSON-lines subnet calculator backend for the Subnetting App"
+license = "MIT"
+
+[lib]
+name = "subnet_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "subnet-cli"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["arbitrary_precision", "raw_value"] }

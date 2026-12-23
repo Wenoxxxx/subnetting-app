@@ -5,12 +5,15 @@ directories:
 files:
   - main.js
   - preload.js
-  - python-bridge.js
+  - backend-bridge.js
   - src/**/*
-  - ../backend/dist/subnet-cli/**/*
+  - node_modules/oj-branding-preset/**/*
 extraResources:
-  - from: ../backend/dist/subnet-cli
+  - from: ../backend/target/release
     to: subnet-cli
+    filter:
+      - subnet-cli.exe
+      - subnet-cli
 win:
   target:
     - nsis

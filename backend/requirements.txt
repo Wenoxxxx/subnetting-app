@@ -1,3 +1,0 @@
-# No runtime dependencies — stdlib only (ipaddress, json, argparse).
-# Dev/packaging tools (install only when building):
-#   pip install pyinstaller

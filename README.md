@@ -13,32 +13,32 @@ FLSM/VLSM subnet calculator for IPv4 and IPv6. Table-form solutions with network
 
 ## Tech Stack
 
-- Frontend: Electron (`frontend/`)
-- Backend: Python stdlib only, no runtime deps (`backend/src/subnet_calc/`)
-- Bridge: line-delimited JSON over stdin/stdout (`cli.py` <-> `python-bridge.js`)
-- Packaging: PyInstaller (backend) + electron-builder (`.exe`)
+- Frontend: Electron (`frontend/`), shared OJ brand preset (`oj-branding-preset`)
+- Backend: Rust (`backend/`, crate `subnet-cli`), std networking + `serde`/`serde_json`
+- Bridge: line-delimited JSON over stdin/stdout (`src/main.rs` <-> `backend-bridge.js`)
+- Packaging: `cargo build --release` (backend) + electron-builder (`.exe`)
 
 ## UI Theme
 
-- Background: `#1D2128`
-- Accent: `#08CB00`
-- Text: `#F6F6F6`
+Uses the shared [`oj-branding-preset`](https://github.com/Wenoxxxx/OJ-branding-preset) light/dark tokens, Poppins for UI text, JetBrains Mono for addresses, and the OJ icon mark. Default mode is dark; the toggle persists in `localStorage`.
 
 ## Project Structure
 
 ```text
 backend/
-  src/subnet_calc/
-    common.py       # parse, describe, nth usable
-    ipv4_flsm.py    # equal-size IPv4 splits
-    vlsm.py         # variable-size allocation
-    ipv6_subnet.py  # IPv6 splits
-    cli.py          # JSON stdin/stdout bridge
-  tests/test_subnet_calc.py
+  Cargo.toml
+  src/
+    main.rs          # JSON-lines stdin/stdout bridge
+    lib.rs           # request router + public API
+    network.rs       # CIDR parse, describe, nth usable
+    ipv4_flsm.rs     # equal-size IPv4 splits
+    vlsm.rs          # variable-size allocation
+    ipv6_subnet.rs   # IPv6 splits
+  tests/migration_parity.rs
 frontend/
-  main.js           # Electron entry, spawns backend
-  preload.js        # contextBridge subnetApi
-  python-bridge.js  # JSON-lines child_process wrapper
+  main.js            # Electron entry, spawns Rust binary
+  preload.js         # contextBridge subnetApi
+  backend-bridge.js  # JSON-lines child_process wrapper
   src/index.html | styles.css | renderer.js
 ```
 
@@ -48,13 +48,10 @@ frontend/
 
 ```powershell
 cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install pyinstaller   # packaging only; runtime is stdlib (ipaddress, json)
-python tests/test_subnet_calc.py -v
+cargo test
+cargo build --release
+# -> backend/target/release/subnet-cli.exe
 ```
-
-Electron dev (`npm start`) auto-uses `backend/.venv\Scripts\python.exe` when present, else falls back to system `python` with a console warning.
 
 ### Frontend
 
@@ -62,6 +59,7 @@ Electron dev (`npm start`) auto-uses `backend/.venv\Scripts\python.exe` when pre
 cd frontend
 npm install
 npm start
+# build:backend runs automatically before Electron starts
 ```
 
 ## Usage
@@ -78,7 +76,7 @@ C:10
 
 IPv6: enter `2001:db8::/48` + new prefix `56` -> 256 subnets.
 
-Nth IP: enter subnet `192.168.1.0/26` + `100` -> `192.168.1.100` style answer (1-indexed within usable range).
+Nth IP: enter subnet `192.168.1.0/24` + `100` -> `192.168.1.100` (1-indexed within usable range).
 
 ## Backend CLI Protocol
 
@@ -90,7 +88,7 @@ Requests:
 {"action": "flsm", "network": "192.168.1.0/24", "new_prefix": 26}
 {"action": "vlsm", "network": "10.0.0.0/24", "requirements": [{"name": "A", "hosts_needed": 50}]}
 {"action": "ipv6", "network": "2001:db8::/48", "new_prefix": 56}
-{"action": "nth", "network": "192.168.1.0/26", "n": 100}
+{"action": "nth", "network": "192.168.1.0/24", "n": 100}
 {"action": "describe", "network": "192.168.1.0/24"}
 ```
 
@@ -105,24 +103,26 @@ Responses:
 ## Packaging (.exe)
 
 ```powershell
-cd backend
-pyinstaller build-cli.spec
-# -> backend/dist/subnet-cli/subnet-cli.exe
-
-cd ../frontend
+cd frontend
 npm run dist
-# -> frontend/dist/*.exe (NSIS + portable, per electron-builder.yml)
+# builds Rust release binary, then frontend/dist/*.exe (NSIS + portable)
 ```
 
-In packaged mode Electron runs `resources/subnet-cli/subnet-cli.exe`. In dev it runs `python -m subnet_calc.cli`.
+In packaged mode Electron runs `resources/subnet-cli/subnet-cli.exe`. In dev it runs `backend/target/release/subnet-cli.exe`.
 
 ## Testing
 
 ```powershell
-python backend/tests/test_subnet_calc.py -v
+cd backend
+cargo test
 ```
 
-17 tests: FLSM splits, VLSM allocation order, exhaustion errors, `/31`/`/32`, nth-IP, IPv6 splits, invalid input.
+Covers FLSM splits, VLSM allocation order, exhaustion errors, `/31`/`/32`, nth-IP, IPv6 splits, huge-count precision, JSON protocol, malformed input, and CLI line recovery.
+
+## Migration Plan
+
+See [RUST_MIGRATION_PLAN.md](./RUST_MIGRATION_PLAN.md) for the Python-to-Rust migration plan and status.
 
 ## Author
+
 Wenoxxxx

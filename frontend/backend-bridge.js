@@ -1,8 +1,8 @@
 const { spawn } = require('child_process');
 
-/** Line-delimited JSON bridge to `python -m subnet_calc.cli`. */
-class PythonBridge {
-  /** @param {string} command python exe or packaged binary */
+/** Line-delimited JSON bridge to the Rust `subnet-cli` process. */
+class BackendBridge {
+  /** @param {string} command Rust binary path */
   constructor(command, args = [], cwd = undefined) {
     this.command = command;
     this.args = args;
@@ -12,24 +12,23 @@ class PythonBridge {
     this.spawnError = null;
     this.proc = spawn(command, args, { cwd });
     this.proc.stdout.on('data', (chunk) => this._onData(chunk));
-    this.proc.stderr.on('data', (chunk) => console.error('[python]', chunk.toString()));
-    // Spawn failure (e.g. missing python binary) emits 'error', not 'exit'.
+    this.proc.stderr.on('data', (chunk) => console.error('[backend]', chunk.toString()));
+    // Spawn failure (e.g. missing binary) emits 'error', not 'exit'.
     this.proc.on('error', (err) => {
       this.spawnError = err;
-      while (this.pending.length) {
-        const waiter = this.pending.shift();
-        clearTimeout(waiter.timer);
-        waiter.reject(err);
-      }
+      this._rejectAll(new Error(`Failed to start backend '${command}': ${err.message}`));
     });
     this.proc.on('exit', (code) => {
-      const err = new Error(`Python backend exited with code ${code}`);
-      while (this.pending.length) {
-        const waiter = this.pending.shift();
-        clearTimeout(waiter.timer);
-        waiter.reject(err);
-      }
+      this._rejectAll(new Error(`Rust backend exited with code ${code}`));
     });
+  }
+
+  _rejectAll(err) {
+    while (this.pending.length) {
+      const waiter = this.pending.shift();
+      clearTimeout(waiter.timer);
+      waiter.reject(err);
+    }
   }
 
   _onData(chunk) {
@@ -58,7 +57,7 @@ class PythonBridge {
   send(request, timeoutMs = 30000) {
     return new Promise((resolve, reject) => {
       if (this.spawnError) {
-        reject(this.spawnError);
+        reject(new Error(`Failed to start backend '${this.command}': ${this.spawnError.message}`));
         return;
       }
       const waiter = { resolve, reject, timer: null };
@@ -90,4 +89,4 @@ class PythonBridge {
   }
 }
 
-module.exports = { PythonBridge };
+module.exports = { BackendBridge };
