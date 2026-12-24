@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="dark" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,96 +7,150 @@
   <script>
     // Apply persisted theme before CSS paints (avoids flash). Default: dark.
     try {
-      var t = localStorage.getItem('subnet-theme');
-      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+      var storedTheme = localStorage.getItem('subnet-theme');
+      var isDark = storedTheme !== 'light';
+      document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+      document.documentElement.classList.toggle('dark', isDark);
     } catch (e) {
       document.documentElement.dataset.theme = 'dark';
+      document.documentElement.classList.add('dark');
     }
   </script>
+  <link rel="stylesheet" href="../node_modules/oj-branding-preset/css/theme.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header>
+  <header class="app-header">
     <div class="title-row">
-      <h1><i data-lucide="network"></i> Subnetting App</h1>
-      <button id="theme-toggle" class="theme-toggle" aria-label="Switch to light mode">
-        <i data-lucide="sun"></i><span>Light</span>
-      </button>
+      <div class="brand">
+        <img class="brand-mark" src="../node_modules/oj-branding-preset/assets/logo/oj-icon.png" alt="OJ" width="40" height="40" />
+        <div class="brand-copy">
+          <p class="eyebrow">Network toolkit</p>
+          <h1>Subnetting App</h1>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="engine-badge" title="Calculations run on the local Rust backend">
+          <span class="status-dot" aria-hidden="true"></span>Rust core
+        </span>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light mode">
+          <i data-lucide="sun"></i><span>Light</span>
+        </button>
+      </div>
     </div>
-    <div class="mode-tabs" role="tablist">
-      <button data-mode="flsm" class="active" role="tab"><i data-lucide="layout-grid"></i>FLSM</button>
-      <button data-mode="vlsm" role="tab"><i data-lucide="split"></i>VLSM</button>
-      <button data-mode="ipv6" role="tab"><i data-lucide="hexagon"></i>IPv6</button>
-      <button data-mode="nth" role="tab"><i data-lucide="hash"></i>Nth IP</button>
-    </div>
+    <nav class="mode-tabs" role="tablist" aria-label="Calculator mode">
+      <button type="button" data-mode="flsm" class="active" role="tab" aria-selected="true" aria-controls="panel-flsm"><i data-lucide="layout-grid"></i>FLSM</button>
+      <button type="button" data-mode="vlsm" role="tab" aria-selected="false" aria-controls="panel-vlsm"><i data-lucide="split"></i>VLSM</button>
+      <button type="button" data-mode="ipv6" role="tab" aria-selected="false" aria-controls="panel-ipv6"><i data-lucide="hexagon"></i>IPv6</button>
+      <button type="button" data-mode="nth" role="tab" aria-selected="false" aria-controls="panel-nth"><i data-lucide="hash"></i>Nth IP</button>
+    </nav>
   </header>
 
-  <main>
-    <section id="panel-flsm" class="panel active">
-      <label>Network CIDR
-        <input id="flsm-network" value="192.168.1.0/24" placeholder="192.168.1.0/24" autocomplete="off" spellcheck="false" />
-      </label>
-      <div class="row">
-        <label>New prefix
-          <input id="flsm-prefix" type="number" value="26" min="0" max="32" />
+  <main class="workspace">
+    <section id="panel-flsm" class="panel active" role="tabpanel" aria-label="FLSM calculator">
+      <div class="panel-head">
+        <div>
+          <h2>Equal-size split</h2>
+          <p class="panel-hint">Divide an IPv4 network into equal subnets by target prefix or subnet count.</p>
+        </div>
+        <span class="pill">IPv4</span>
+      </div>
+      <div class="form-row">
+        <label class="field field-grow">Network CIDR
+          <input id="flsm-network" value="192.168.1.0/24" placeholder="192.168.1.0/24" autocomplete="off" spellcheck="false" />
         </label>
-        <span class="or">or</span>
-        <label>Subnet count
+        <label class="field field-sm">New prefix
+          <input id="flsm-prefix" type="number" value="26" min="0" max="32" placeholder="26" />
+        </label>
+        <span class="or-badge" aria-hidden="true">or</span>
+        <label class="field field-sm">Subnet count
           <input id="flsm-count" type="number" min="1" placeholder="e.g. 4" />
         </label>
       </div>
-      <button id="flsm-go"><i data-lucide="calculator"></i>Calculate</button>
+      <button id="flsm-go" class="btn-primary" type="button"><i data-lucide="calculator"></i>Calculate</button>
     </section>
 
-    <section id="panel-vlsm" class="panel">
-      <label>Base network
-        <input id="vlsm-network" value="10.0.0.0/24" placeholder="10.0.0.0/24" autocomplete="off" spellcheck="false" />
-      </label>
-      <label>Requirements (name:hosts per line)
-        <textarea id="vlsm-reqs" rows="4" spellcheck="false">A:50
+    <section id="panel-vlsm" class="panel" role="tabpanel" aria-label="VLSM calculator" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>Variable-size allocation</h2>
+          <p class="panel-hint">Largest requirement is placed first; each subnet is aligned to its own boundary.</p>
+        </div>
+        <span class="pill">IPv4</span>
+      </div>
+      <div class="form-grid">
+        <label class="field">Base network
+          <input id="vlsm-network" value="10.0.0.0/24" placeholder="10.0.0.0/24" autocomplete="off" spellcheck="false" />
+          <span class="field-hint">IPv4 CIDR containing all allocations.</span>
+        </label>
+        <label class="field">Requirements (name:hosts per line)
+          <textarea id="vlsm-reqs" rows="4" spellcheck="false">A:50
 B:20
 C:10</textarea>
-      </label>
-      <button id="vlsm-go"><i data-lucide="play"></i>Allocate</button>
+          <span class="field-hint">One requirement per line, for example A:50.</span>
+        </label>
+      </div>
+      <button id="vlsm-go" class="btn-primary" type="button"><i data-lucide="play"></i>Allocate</button>
     </section>
 
-    <section id="panel-ipv6" class="panel">
-      <label>IPv6 network
-        <input id="ipv6-network" value="2001:db8::/48" placeholder="2001:db8::/48" autocomplete="off" spellcheck="false" />
-      </label>
-      <label>New prefix
-        <input id="ipv6-prefix" type="number" value="56" min="0" max="128" />
-      </label>
-      <button id="ipv6-go"><i data-lucide="calculator"></i>Calculate</button>
+    <section id="panel-ipv6" class="panel" role="tabpanel" aria-label="IPv6 calculator" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>IPv6 equal split</h2>
+          <p class="panel-hint">Split an IPv6 network into equal prefixes. Prefix growth is limited to 16 bits per run.</p>
+        </div>
+        <span class="pill">IPv6</span>
+      </div>
+      <div class="form-row">
+        <label class="field field-grow">IPv6 network
+          <input id="ipv6-network" value="2001:db8::/48" placeholder="2001:db8::/48" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="field field-sm">New prefix
+          <input id="ipv6-prefix" type="number" value="56" min="0" max="128" />
+        </label>
+      </div>
+      <button id="ipv6-go" class="btn-primary" type="button"><i data-lucide="calculator"></i>Calculate</button>
     </section>
 
-    <section id="panel-nth" class="panel">
-      <label>Subnet CIDR
-        <input id="nth-network" value="192.168.1.0/26" placeholder="192.168.1.0/26" autocomplete="off" spellcheck="false" />
-      </label>
-      <label>Position n
-        <input id="nth-n" type="number" value="100" min="1" />
-      </label>
-      <button id="nth-go"><i data-lucide="search"></i>Find IP</button>
+    <section id="panel-nth" class="panel" role="tabpanel" aria-label="Nth usable IP lookup" hidden>
+      <div class="panel-head">
+        <div>
+          <h2>Nth usable IP</h2>
+          <p class="panel-hint">Find the IP at a 1-based position inside a subnet's usable range.</p>
+        </div>
+        <span class="pill">Lookup</span>
+      </div>
+      <div class="form-row">
+        <label class="field field-grow">Subnet CIDR
+          <input id="nth-network" value="192.168.1.0/24" placeholder="192.168.1.0/24" autocomplete="off" spellcheck="false" />
+        </label>
+        <label class="field field-sm">Position n
+          <input id="nth-n" type="number" value="100" min="1" />
+        </label>
+      </div>
+      <button id="nth-go" class="btn-primary" type="button"><i data-lucide="search"></i>Find IP</button>
       <p id="nth-result" class="nth-result" hidden></p>
     </section>
 
-    <p id="error" role="alert"></p>
+    <p id="error" role="alert" aria-live="polite"></p>
 
-    <div class="results-bar">
-      <p id="result-meta" class="result-meta"></p>
-      <button id="clear-results" class="ghost-btn" disabled><i data-lucide="trash-2"></i>Clear</button>
+    <div class="results-bar" hidden>
+      <div class="results-heading">
+        <h2>Results</h2>
+        <p id="result-meta" class="result-meta"></p>
+      </div>
+      <button id="clear-results" class="ghost-btn" type="button" disabled><i data-lucide="trash-2"></i>Clear</button>
     </div>
-    <div class="table-wrap">
-      <table id="results">
+    <div class="table-wrap" hidden>
+      <table id="results" aria-label="Subnet calculation results">
         <thead>
           <tr>
             <th>Name</th><th>Network</th><th>/Prefix</th><th>Mask</th>
-            <th>First usable</th><th>Last usable</th><th>Broadcast</th><th>Usable count</th><th></th>
+            <th>First usable</th><th>Last usable</th><th>Broadcast</th><th>Usable count</th><th><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody>
-          <tr class="empty-row"><td colspan="9"><i data-lucide="inbox"></i>No results yet — run a calculation.</td></tr>
+          <tr class="empty-row"><td colspan="9"><span class="empty-state"><i data-lucide="inbox"></i>No results yet — run a calculation.</span></td></tr>
         </tbody>
       </table>
     </div>

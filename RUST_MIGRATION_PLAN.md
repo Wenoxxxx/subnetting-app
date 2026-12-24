@@ -1,6 +1,6 @@
 # Rust Migration Plan
 
-Status: **Planned** — execute phases in order.
+Status: **Completed** — Rust backend and preset UI shipped; `npm run dist` remains a release-machine check.
 
 ## Goal
 
@@ -56,47 +56,47 @@ The Rust binary is a drop-in replacement for the Python CLI. Electron keeps `con
 ## Execution phases
 
 ### Phase 0 — Plan and baseline
-- [ ] Document current modules, protocol, and expected edge cases (`/31`, `/32`, IPv6 no broadcast, VLSM largest-first).
-- [ ] Keep a small dependency boundary: Rust core uses `std::net`; only JSON uses `serde` + `serde_json`.
-- [ ] Preserve the line-delimited JSON protocol so frontend callers do not change contracts.
+- [x] Document current modules, protocol, and expected edge cases (`/31`, `/32`, IPv6 no broadcast, VLSM largest-first).
+- [x] Keep a small dependency boundary: Rust core uses `std::net`; only JSON uses `serde` + `serde_json`.
+- [x] Preserve the line-delimited JSON protocol so frontend callers do not change contracts.
 
 ### Phase 1 — Rust core
-- [ ] Create `backend/Cargo.toml` with binary `subnet-cli`.
-- [ ] Port CIDR parsing/validation (IPv4 + IPv6, `strict=false` host-bit masking, IPv4 dotted netmask support).
-- [ ] Port `SubnetInfo` JSON shape with exact field names:
+- [x] Create `backend/Cargo.toml` with binary `subnet-cli`.
+- [x] Port CIDR parsing/validation (IPv4 + IPv6, `strict=false` host-bit masking, IPv4 dotted netmask support).
+- [x] Port `SubnetInfo` JSON shape with exact field names:
   `network_address`, `prefix_length`, `subnet_mask`, `first_usable`, `last_usable`, `broadcast_address`, `usable_count`, `name`.
-- [ ] Port FLSM: exactly one of `new_prefix` / `subnet_count`; round subnet count up to power of two; reject shorter prefixes; cap generation at 16 growth bits.
-- [ ] Port VLSM: IPv4 only, validate requirements, stable largest-first sort, alignment to subnet boundary, exhaustion error.
-- [ ] Port IPv6 equal-size splits with 16-bit growth guard and exact large usable counts.
-- [ ] Port `/31`, `/32`, and nth usable IP behaviour.
-- [ ] Preserve decimal error strings for bad input, malformed JSON lines, and unknown actions.
+- [x] Port FLSM: exactly one of `new_prefix` / `subnet_count`; round subnet count up to power of two; reject shorter prefixes; cap generation at 16 growth bits.
+- [x] Port VLSM: IPv4 only, validate requirements, stable largest-first sort, alignment to subnet boundary, exhaustion error.
+- [x] Port IPv6 equal-size splits with 16-bit growth guard and exact large usable counts.
+- [x] Port `/31`, `/32`, and nth usable IP behaviour.
+- [x] Preserve decimal error strings for bad input, malformed JSON lines, and unknown actions.
 
 ### Phase 2 — Bridge and packaging
-- [ ] Add request router and JSON-lines loop with per-line error recovery.
-- [ ] Add Rust unit + CLI integration tests covering the old Python test suite and protocol failures.
-- [ ] Rename `python-bridge.js` to `backend-bridge.js`; remove Python-specific naming and messages.
-- [ ] Resolve the Rust binary from `backend/target/release` (fallback debug) in dev; `resources/subnet-cli/subnet-cli.exe` when packaged.
-- [ ] Update `frontend/package.json` scripts to build the Rust release binary before `start` and `dist`.
-- [ ] Update `electron-builder.yml` to package the Rust binary instead of PyInstaller output.
-- [ ] Remove tracked Python backend files and PyInstaller spec; update README.
+- [x] Add request router and JSON-lines loop with per-line error recovery.
+- [x] Add Rust unit + CLI integration tests covering the old Python test suite and protocol failures.
+- [x] Rename `python-bridge.js` to `backend-bridge.js`; remove Python-specific naming and messages.
+- [x] Resolve the Rust binary from `backend/target/release` (fallback debug) in dev; `resources/subnet-cli/subnet-cli.exe` when packaged.
+- [x] Update `frontend/package.json` scripts to build the Rust release binary before `start` and `dist`.
+- [x] Update `electron-builder.yml` to package the Rust binary instead of PyInstaller output.
+- [x] Remove tracked Python backend files and PyInstaller spec; update README.
 
 ### Phase 3 — UI refresh
-- [ ] Install shared brand preset (`npm install github:Wenoxxxx/OJ-branding-preset`).
-- [ ] Adopt preset theme variables (light + dark), Poppins UI font, JetBrains Mono numeric font, and OJ logo mark.
-- [ ] Modernize layout, tab controls, form fields, result table, empty/error/loading states, and scrollbars.
-- [ ] Keep all renderer element IDs and behaviours intact; improve accessibility state on tabs.
+- [x] Install shared brand preset (`npm install github:Wenoxxxx/OJ-branding-preset`).
+- [x] Adopt preset theme variables (light + dark), Poppins UI font, JetBrains Mono numeric font, and OJ logo mark.
+- [x] Modernize layout, tab controls, form fields, result table, empty/error/loading states, and scrollbars.
+- [x] Keep all renderer element IDs and behaviours intact; improve accessibility state on tabs.
 
 ### Phase 4 — Verification
-- [ ] `cargo test` passes.
-- [ ] `cargo build --release` produces `backend/target/release/subnet-cli.exe`.
-- [ ] JSON protocol smoke test (FLSM, VLSM, IPv6, nth, describe, malformed input).
-- [ ] `npm start` launches Electron with the Rust backend (manual launch check).
-- [ ] `npm run dist` packaging check (requires Windows signing/packaging environment; run before release).
+- [x] `cargo test` passes.
+- [x] `cargo build --release` produces `backend/target/release/subnet-cli.exe`.
+- [x] JSON protocol smoke test (FLSM, VLSM, IPv6, nth, describe, malformed input).
+- [x] `npm start` launches Electron with the Rust backend (manual launch check).
+- [ ] `npm run dist` packaging check (blocked locally by Windows symlink privilege extracting electron-builder's winCodeSign cache; run on a release machine).
 
 ### Phase 5 — Cleanup
-- [ ] Update README setup/structure/packaging commands for Rust.
-- [ ] Remove unused Python tooling references from the app flow.
-- [ ] Note rollback path: previous Python backend remains in git history before this migration commit.
+- [x] Update README setup/structure/packaging commands for Rust.
+- [x] Remove unused Python tooling references from the app flow.
+- [x] Note rollback path: previous Python backend remains in git history before this migration commit.
 
 ### Phase 6 — Future options (not implemented)
 - [ ] Optional Tauri shell migration to drop Electron/Node runtime from the installer.

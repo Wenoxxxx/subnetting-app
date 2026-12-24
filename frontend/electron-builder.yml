@@ -19,4 +19,4 @@ win:
     - nsis
     - portable
 nsis:
-  oneClicker: false
+  oneClick: false

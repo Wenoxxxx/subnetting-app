@@ -11,7 +11,7 @@ const resultsBar = document.querySelector('.results-bar');
 const tableWrap = document.querySelector('.table-wrap');
 
 const MAX_ROWS = 500;
-const EMPTY_ROW = '<tr class="empty-row"><td colspan="9"><i data-lucide="inbox"></i>No results yet — run a calculation.</td></tr>';
+const EMPTY_ROW = '<tr class="empty-row"><td colspan="9"><span class="empty-state"><i data-lucide="inbox"></i>No results yet — run a calculation.</span></td></tr>';
 
 // ---- Per-mode state: each calculator keeps its own table + meta + error ----
 const MODES = ['flsm', 'vlsm', 'ipv6', 'nth'];
@@ -35,6 +35,7 @@ function refreshIcons() {
 function applyTheme(theme) {
   const next = theme === 'light' ? 'light' : 'dark';
   document.documentElement.dataset.theme = next;
+  document.documentElement.classList.toggle('dark', next === 'dark');
   const toLight = next === 'dark';
   themeToggle.innerHTML = `<i data-lucide="${toLight ? 'sun' : 'moon'}"></i><span>${toLight ? 'Light' : 'Dark'}</span>`;
   themeToggle.setAttribute('aria-label', toLight ? 'Switch to light mode' : 'Switch to dark mode');
@@ -85,8 +86,16 @@ clearBtn.addEventListener('click', clearResults);
 function restoreMode(mode) {
   if (!MODES.includes(mode)) mode = 'flsm';
   activeMode = mode;
-  tabs.forEach((b) => b.classList.toggle('active', b.dataset.mode === mode));
-  panels.forEach((p) => p.classList.toggle('active', p.id === `panel-${mode}`));
+  tabs.forEach((b) => {
+    const active = b.dataset.mode === mode;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+  });
+  panels.forEach((p) => {
+    const active = p.id === `panel-${mode}`;
+    p.classList.toggle('active', active);
+    p.hidden = !active;
+  });
   // Nth IP uses its own inline answer, not the shared table.
   const isNth = mode === 'nth';
   if (resultsBar) resultsBar.hidden = isNth;

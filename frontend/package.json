@@ -2,6 +2,7 @@
   "name": "subnetting-app",
   "version": "0.1.0",
   "description": "FLSM/VLSM subnet calculator (IPv4 + IPv6)",
+  "author": "Wenoxxxx",
   "main": "main.js",
   "scripts": {
     "build:backend": "cargo build --release --manifest-path ../backend/Cargo.toml",
